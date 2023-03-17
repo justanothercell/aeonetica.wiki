@@ -5,7 +5,7 @@ _TODO: Project template generator (maybe using cargo generate, maybe using custo
 
 # 1. Clone this repo or download the latest client/server builds.
 `git clone https://github.com/DragonFIghter603/aeonetica.git`
-# 2. create a new rust lib
+# 2. Create a new Rust Lib
 `cargo init --lib`
 # 3. Append this to your cargo.toml
 ```toml
@@ -29,12 +29,12 @@ aeonetica_engine = { package="engine", git="https://github.com/DragonFighter603/
 aeonetica_client = { package="client", git="https://github.com/DragonFighter603/aeonetica.git" }
 aeonetica_server = { package="server", git="https://github.com/DragonFighter603/aeonetica.git" }
 ```
-# 4. create rust module files:
+# 4. Create Rust Module Files:
 - `lib.rs` (already exists)
 - `server.rs` (server side code)
 - `client.rs` (client side code)
 
-# 5. Template implementation:
+# 5. Template Implementation:
 Replace `<ModName>` with the name of your mod:
 
 `lib.rs`
@@ -70,7 +70,7 @@ impl ServerMod for <ModName>Server {
     }
 }
 ```
-# 6. Compile your mod
+# 6. Compile your Mod
 The compilation results in a zip file in the "mods" directory of the server. Thjis directory already exists in the "server" crate if you cloned the repo.
 By default build.py is located in "mods" next to your mod. <br>
 `py build.py --working-dir <mod_dir_path> --deploy ../server/mods` <br>
