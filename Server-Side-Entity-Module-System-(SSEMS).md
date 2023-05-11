@@ -11,7 +11,7 @@ can be obtained.
 
 The following example implementation takes the [hello world](hello_world.md) as a starting point.
 
-###### As with the previous tutorial, replace ExampleMod with your actual Mod name
+<b> As with the previous tutorial, replace ExampleMod with your actual Mod name </b>
 
 ## 1. Create a Module
 Create a Module which we will later attach to an entity
