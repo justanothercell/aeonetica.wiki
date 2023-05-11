@@ -1,5 +1,3 @@
-# Hello world: Running an example mod
-
 This page explains how to set up an example mod and run the server/client.
 
 A mod consists of two sides, a client and a server side.
