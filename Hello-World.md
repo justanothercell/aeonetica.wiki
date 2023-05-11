@@ -4,7 +4,7 @@ A mod consists of two sides, a client and a server side.
 The client side code get automatically downloaded when the client is first
 launched or when changes are detected.
 
-## 1 Clone this repo or download the latest client/server builds.
+## 1 - Clone this repo or download the latest client/server builds.
 `git clone https://github.com/DragonFIghter603/aeonetica.git`
 ## 2 A - Auto Mode - Create a new Mod from the template
 (in `mods` directory)<br>
