@@ -4,13 +4,15 @@ A mod consists of two sides, a client and a server side.
 The client side code get automatically downloaded when the client is first
 launched or when changes are detected.
 
-_TODO: Project template generator (maybe using cargo generate, maybe using custom python script)_
-
-## 1. Clone this repo or download the latest client/server builds.
+## 1 Clone this repo or download the latest client/server builds.
 `git clone https://github.com/DragonFIghter603/aeonetica.git`
-## 2. Create a new Rust Lib
+## 2.A: Auto Mode - Create a new Mod from the template
+(in `mods` directory)
+`py new.py <mod_name>`
+## 2.B: Manual Mode
+### 2.1 Create a new Rust Lib
 `cargo init --lib`
-## 3. Append this to your cargo.toml
+### 2.2 Append this to your cargo.toml
 ```toml
 [lib]
 crate-type = ["dylib"]
@@ -32,12 +34,12 @@ aeonetica_engine = { package="engine", git="https://github.com/DragonFighter603/
 aeonetica_client = { package="client", git="https://github.com/DragonFighter603/aeonetica.git" }
 aeonetica_server = { package="server", git="https://github.com/DragonFighter603/aeonetica.git" }
 ```
-## 4. Create Rust Module Files:
+## 2.3 Create Rust Module Files:
 - `lib.rs` (already exists)
 - `server.rs` (server side code)
 - `client.rs` (client side code)
 
-## 5. Template Implementation:
+## 2.4 Template Implementation:
 Replace `ExampleMod` with the name of your mod:
 
 `lib.rs`: Registering the client and server side mod structs
@@ -73,7 +75,7 @@ impl ServerMod for ExampleModServer {
     }
 }
 ```
-## 6. Compile your Mod
+## 3 Compile your Mod
 The compilation results in a zip file in the [mods](../../mods) directory of the server. This directory already exists in the `server` crate if you cloned the repo.
 By default, build.py is located in [mods](../../mods) next to your mod. <br>
 `py build.py --working-dir <mod_dir_path> --deploy ../server/mods`<br>
