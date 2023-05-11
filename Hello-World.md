@@ -7,8 +7,8 @@ launched or when changes are detected.
 ## 1 Clone this repo or download the latest client/server builds.
 `git clone https://github.com/DragonFIghter603/aeonetica.git`
 ## 2 A - Auto Mode - Create a new Mod from the template
-(in `mods` directory)
-`py new.py <mod_name>`
+(in `mods` directory)<br>
+`py new.py <mod_name>`<br>
 Now continue with the [compilation section](https://github.com/DragonFIghter603/aeonetica/wiki/Hello-World#3-compile-your-mod)
 ## 2 B - Manual Mode
 ### 2.1 - Create a new Rust Lib
