@@ -15,9 +15,6 @@ Now continue with the [compilation section](https://github.com/DragonFIghter603/
 `cargo init --lib`
 ### 2.2 - Append this to your cargo.toml
 ```toml
-[lib]
-crate-type = ["dylib"]
-
 [features]
 client = []
 server = []
