@@ -9,7 +9,7 @@ do not immediately have access to `&mut self`. Rather, they receive a mutable re
 to the `Engine` and current `EntityId`, with which a (mut) borrow to the current `Module`
 can be obtained.
 
-The following example implementation takes the [hello world](hello_world.md) as a starting point.
+The following example implementation takes the [hello world](https://github.com/DragonFIghter603/aeonetica/wiki/Hello-World) as a starting point.
 
 <b> As with the previous tutorial, replace ExampleMod with your actual Mod name </b>
 
@@ -72,5 +72,5 @@ impl Module for MyModule {
 ```
 
 ## 4 - Run
-Recompile the mod with the `--deploy` argument (see last steps in [hello world](hello_world.md))
-amd start the first server and then the client. The log messages should appear in the server console
+Recompile the mod with the `--deploy` argument (see [hello world](https://github.com/DragonFIghter603/aeonetica/wiki/Hello-World#5---run-server-and-client))
+and start the first server and then the client. The log messages should appear in the server console
