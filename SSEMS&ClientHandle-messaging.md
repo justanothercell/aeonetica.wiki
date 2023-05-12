@@ -123,4 +123,13 @@ impl Module for MyModule {
 }
 ```
 # 4 - Run the mod
-You should see the messages appearing in the respective consoles
+You should see the messages appearing in the respective consoles.
+## Logon
+- `ConnectionListener` join event is called
+- client is added to messenger
+- client is created, sends "hello" message to server
+- "user joined" message is sent to every client who is currently connected
+## Logoff
+- `ConnectionListener` leave event is called
+- client is removed from messenger
+- "user left" message is sent to every other client who is currently connected
