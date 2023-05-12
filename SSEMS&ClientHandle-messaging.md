@@ -44,7 +44,7 @@ impl MyClientHandle {
 The server/client remote function calling will now be explained and then used during step 3.<br>
 There are two message send modes:
 - `SendMode::Safe` - uses `TCP`, is reliable and good for event based systems
-- `SendMode::Quick` - uses `UPP`, is lossy but quicker, good for continous updates, like position etc.
+- `SendMode::Quick` - uses `UDP`, is lossy but quicker, good for continous updates, like position etc.
 
 To send data, it has to implement `SerBin` and `SeBin`. <br>
 Generally, you should try to keep your networking to a minimum and not send every frame.
