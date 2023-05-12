@@ -1,4 +1,4 @@
-The EMS consists of Entities, which may have one of each type of Module.
+The SSEMS consists of Entities, which may have one of each type of Module.
 The modules must be unique per entity, but may be generically differentiated.
 
 Each Module has event functions, such as `start` or `update`, in which the core game
