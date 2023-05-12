@@ -13,7 +13,7 @@ The following example implementation takes the [hello world](https://github.com/
 
 <b> As with the previous tutorial, replace ExampleMod with your actual Mod name </b>
 
-## 1 - Create a Module
+# 1 - Create a Module
 Create a Module which we will later attach to an entity
 ```rs
 use aeonetica_server::ecs::module::Module;
@@ -27,7 +27,7 @@ impl Module for MyModule {
 }
 ```
 
-## 2 - Create an entity with the example Module
+# 2 - Create an entity with the example Module
 Implement the `start` method of ExampleModServer. 
 
 This differs from `init`, 
@@ -52,7 +52,7 @@ impl ServerMod for TestModServer {
 }
 ```
 
-## 3 - Module Functionality
+# 3 - Module Functionality
 ```rs
 use aeonetica_server::ecs::Engine;
 use aeonetica_engine::{EntityId, log};
@@ -71,6 +71,6 @@ impl Module for MyModule {
 }
 ```
 
-## 4 - Run
+# 4 - Run
 Recompile the mod with the `--deploy` argument (see [hello world](https://github.com/DragonFIghter603/aeonetica/wiki/Hello-World#5---run-server-and-client))
 and start the first server and then the client. The log messages should appear in the server console
