@@ -14,7 +14,7 @@ Aeonetica features an OpenGL-based 2D general purpose renderer as the main part 
 
 ## 1. Basic Usage
 
-#### 1.1 Layers 
+### 1.1 Layers 
 
 In the center of the whole rendering process stands the `Renderer` object. You can acquire an instance by implementing a `Layer`.
 `Layer`s hold all data about the rendering process. They also handle window events and are responsible to decide which `ClientHandles` get drawn.
