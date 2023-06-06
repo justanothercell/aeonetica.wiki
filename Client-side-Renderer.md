@@ -168,6 +168,16 @@ In this function, `format` denotes the data type of the pixels. Supported data t
 - `RgbU8` 24 bits, no transparency, 3 channels, 8 bits per channel
 - `RgbF16` 64 bits, transparency, 4 channels, 16 bits per channel
 
+Writing data to a texture works via the `Texture::set_data()` method:
+```rust
+fn set_data(&Texture, data: &[u8]);
+// example usage:
+let texture = ...; // create texture here
+let data = ...; // create image data here
+let bytes = data.as_bytes(); // convert data to bytes (might be different depending on data type)
+texture.set_data(bytes);
+```
+
 > **Note**
 > Textures may also be used as a render target. See under `FrameBuffer` in `5. Custom render Pipeline`
 
