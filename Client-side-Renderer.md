@@ -262,7 +262,7 @@ let font = Rc::new(...); // load font here
 // generics allocate the buffer space for the renderer:
 //   - first is the number of vertices, have to be exactly 4x the number of chars (compile-time checked)
 //   - second is the number of characters
-let mut text_area = TextArea::<48, 12>::new(Vector2::new(0.0, 0.0), 0, 10.0, 2.0, font, FlatTexture::get(), "Hello, World");
+let mut text_area = TextArea::<48, 12>::with_string(Vector2::new(0.0, 0.0), 0, 10.0, 2.0, font, FlatTexture::get(), "Hello, World");
 // adding the text_area to the renderer
 let renderer = &mut ...; // retrieve renderer from somewhere
 renderer.add(&mut text_area);
