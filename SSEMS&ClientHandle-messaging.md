@@ -76,7 +76,7 @@ impl ClientMod for TestModClient {
 ```rs
 // add start function to existing implementation block
 impl ClientHandle for MyClientHandle {
-    fn start(&mut self, messenger: &mut ClientMessenger, _store: &mut DataStore) {
+    fn start(&mut self, messenger: &mut ClientMessenger, store: &mut DataStore) {
         messenger.register_receiver(MyClientHandle::receive_server_msg);
         messenger.call_server_fn(MyModule::receive_client_msg, "Hello from client server call function".to_string(), SendMode::Safe);
     }
