@@ -220,7 +220,7 @@ The character lookup table can either be a `.ron` (here renamed to `.bmf`) file 
 
 **Example font character lookup:** (`.bmf`/`.ron` file)
 
-```ron
+```rust
 // font.bmf
 (
     texture: "<your font>.png",
