@@ -16,8 +16,6 @@ The following example implementation takes the [hello world](https://github.com/
 # 1 - Create a Module
 Create a Module which we will later attach to an entity
 ```rs
-use aeonetica_server::ecs::module::Module;
-
 pub struct MyModule {
     counter: usize
 }
@@ -38,8 +36,6 @@ First of all we create a new entity. Then we use its id to obtain a mutable
 reference to it and add our custom Module.
 
 ```rs
-use aeonetica_server::ecs::Engine;
-
 impl ServerMod for TestModServer {
     
     ...
@@ -54,14 +50,11 @@ impl ServerMod for TestModServer {
 
 # 3 - Module Functionality
 ```rs
-use aeonetica_server::ecs::Engine;
-use aeonetica_engine::{EntityId, log};
-
 impl Module for MyModule {
     
     ...
     
-    fn tick(id: &EntityId, engine: &mut Engine) where Self: Sized {
+    fn tick(id: &EntityId, engine: &mut Engine, time: Time) where Self: Sized {
         let m: &mut MyModule = engine.mut_module_of(id).unwrap();
         m.counter += 1;
         if m.counter % 20 == 0 {
