@@ -283,7 +283,178 @@ renderer.add(&mut text_area);
 
 ## 3. Shaders
 
+Shaders make out the central part of the rendering process. Shaders are little programs that run directly on your graphics card which determine the color of each individual pixel.
+
+In aeonetica, shaders are written in the **OpengGL Shading Language `(GLSL)`**.
+
+References for learning `GLSL`:
+
+- [wikipedia.org](https://en.wikipedia.org/wiki/OpenGL_Shading_Language)
+- [khronos.org](https://www.khronos.org/opengl/wiki/)
+- [aeonetica default shaders](https://github.com/DragonFighter603/aeonetica/tree/master/client/assets)
+- (...)
+
+Aeonetica supports two types of shaders: `Vertex` and `Fragment` shaders (see 3.1 / 3.2 respectively). Both shaders are located in the same source file. To differentiate between different shaders, `tag`s are used to denote the start of a specific shader.
+The following tags are required to always be present in a shader source file:
+
+- `#[vertex]`: beginning of the vertex shader
+- `#[fragment]`: beginning of the fragment shader
+
+You can however have an arbitrary amount of tags in your code, to add descriptions, longer comments, etc.
+
+For example, the shader used in the built-in `FlatColor` material looks like this:
+```glsl
+// client/assets/default-flat-color.glsl
+#[description]
+default shader for the FlatColor material
+
+#[vertex]
+#version 450 core
+
+layout (location = 0) in vec2 a_Position;
+layout (location = 1) in vec4 a_Color;
+
+uniform mat4 u_ViewProjection;
+
+out vec4 v_Color;
+
+void main() {
+    v_Color = a_Color;
+    gl_Position = u_ViewProjection * vec4(a_Position, 0.0, 1.0);
+}
+
+#[fragment]
+#version 450 core
+
+in vec4 v_Color;
+
+layout (location = 0) out vec4 r_Color;
+
+void main() {
+    r_Color = v_Color;
+}
+```
+
+### 3.1 Vertex Shaders
+
+Vertex Shaders get run once per vertex, so per point in space (for example, a normal quad has 4 vertices). Its task is to accept all data from the vertex attributes,
+usually set by the used material and to output the correct position for the vertex to lie on by applying the camera's projection matrix.
+
+Aeonetica provides support for the following vertex attribute data types by default:
+
+| Name              | rust type         | `GLSL` type       | Usage                           |
+|-------------------|-------------------|-------------------|---------------------------------|
+| `Vertex`          | `[f32; 2]`        | `vec2`            | 2D points in space              |
+| `TexCoord`        | `[f32; 2]`        | `vec2`            | 2D point on a texture           |
+| `Color`           | `[f32; 4]`        | `vec4`            | RGBA color in fp-representation |
+| `TextureID`       | `Sampler2D(0)`    | `int`             | OpenGL texture slot (0..16)     |
+
+You can add more types to this list by implementing the `ShaderLayoutType` trait.
+
+> **Note**
+> `Sampler2D(0)` types will get filled automatically by the renderer. So just create a value using default-zero: `Sampler2D(0)`
+
+### 3.2 Fragment Shaders
+
+Fragments Shaders get executed after the vertex shader once per pixel. Its task is to calculate the correct color value for the current pixel using data provided via uniforms,
+the vertex shader or textures. You can also program it to calculate lighting, water effects and much more. 
+
+> **Note:**
+> Keep in mind that this shader runs once for **every** pixel. This means this part of the code has to be especially performant. If possible, precompute all possible values on the CPU or in the vertex shader.
+
+### 3.3 Using Shaders
+
+In code, shaders are represented using the `shader::Program` struct. To create an instance of it, use the `from_source()` function:
+```rust
+fn from_source(src: &str) -> ErrorResult<shader::Program>;
+// example usage
+let shader = shader::Program::from_source(include_str!("/path/to/your/shader.glsl")).expect("error loading shader");
+```
+
+Shaders like this are best used in conjunction with a `Material`. See `4. Material System` for more information.
+
+### 3.4 Postprocessing Shaders
+
+Another use for shaders apart from drawing geometry is the post-processing step. This step takes a single big texture with all geometry pre-rendered and outputs it to another texture or buffer.
+This way you can add nice visual effects like bloom, blur, distortion, etc.
+
+Post processing shaders always accept the following vertex attributes:
+
+```glsl
+// in #[vertex]
+layout (location = 0) in vec2 a_Position;
+layout (location = 1) in vec2 a_FrameCoord;
+```
+
+There are two ways a post-processing shader may be realized:
+
+**1. PostProcessingLayer**
+
+The `PostProcessingLayer` is the easiest way of creating a post processing shader. Simply create an implementation of the `PostProcessingLayer` trait:
+```rust
+struct MyPostProcessingLayer {
+    // struct data
+}
+
+impl MyPostProcessingLayer {
+    fn new() -> Self { Self { } } // initialize here
+}
+
+impl PostProcessingLayer for MyPostProcessingLayer {
+    fn attach(&self) { /* run on layer attachment */ }
+    fn detach(&self) { /* run on layer detachment */ }
+    fn enabled(&self) -> bool { true|false /* is the layer enabled? */ }
+    fn post_processing_shader(&self) -> &shader::Program { /* provide your desired shader here */ }
+}
+```
+
+Alternatively, you can also implement `uniforms()` to set custom shader uniform variables:
+
+```rust
+const MY_UNIFORM_NAME: UniformStr = uniform_str!("u_MyUniform");
+
+// in impl PostProcessingLayer fro MyPostProcessingLayer
+fn uniforms<'a>(&self) -> &'a[(&'a UniformStr, &'a dyn Uniform)] { 
+    &[(MY_UNIFORM_NAME, 3.14), ...] /* return uniform names and values here */
+}
+```
+
+A post-processing layer, similar to a standard `Layer` implementation, can be applied using the `set_post_processing_layer()` function of the `RenderContext` struct. Do this in the client mod's `start()` function:
+
+```rust
+fn set_post_processing_layer(&mut RenderContext, post_processing_layer: Rc<dyn PostProcessingLayer>);
+// example usage:
+// in start() in impl ClientMod for MyModClient
+context.set_post_processing_layer(Rc::new(MyPostProcessingLayer::new()));
+```
+
+> **Note**
+> This way, the post-processing shader's fragment-shader has to provide a `u_Frame` texture uniform:
+> ```glsl
+> uniform sampler2D u_Frame;
+> ```
+
+**2. In a `FrameBuffer`'s `draw()` function:**
+
+Another, way of rendering with a post-processing shader is via `Framebuffer`s.
+The `FrameBuffer` struct provides a `draw()` function accepting a shader:
+```rust
+fn render<const N: usize>(&FrameBuffer, texture_attachments: [(usize, &UniformStr); N], target: &Target, shader: &shader::Program);
+// example usage
+const TEXTURE_ATTACHMENT0_UNIFORM_NAME: UniformStr = uniform_str!("u_Frame"); // change this to the accepting uniform name in the shader
+let target = ...; // get your render target here (framebuffer or raw)
+let shader = ...; // get your post-processing shader here
+let fb_to_draw = ...; // get your source framebuffer here -> has to have at least one color attachment
+
+fb_to_draw.draw([(0, &TEXTURE_ATTACHMENT0_UNIFORM_NAME)], &target, &shader);
+```
+
+> **Note**
+> look into `5. Custom Render Pipeline` for more information about `FrameBuffer`s.
+
 ## 4. Material System
+
+
 
 ## 5. Custom Render Pipeline
 
