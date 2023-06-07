@@ -373,6 +373,32 @@ let shader = shader::Program::from_source(include_str!("/path/to/your/shader.gls
 
 Shaders like this are best used in conjunction with a `Material`. See `4. Material System` for more information.
 
+Shader Uniforms are variables in the shader code separate from vertex attributes that can be uploaded from the CPU to the GPU at any time. To do this, use the `upload_uniform()` function:
+```rust
+fn upload_uniform<U: Uniform + ?Sized>(&self, name: &UniformStr, data: &U);
+// example usage
+const UNIFORM_NAME: UniformStr = uniform_str!("u_YourUniformName") // special null-byte-terminated string for identifying uniform variables
+
+let shader = ...; // load/get shader here
+let value = ...; // assign uniform value
+shader.bind(); // don't forget this!
+shader.upload_uniform(&UNIFORM_NAME, &value);
+shader.unbind(); // optional, omit if not needed for better performance
+```
+
+**Naming schemes:**
+
+While not enforced, we advise you to use the following naming scheme within your shader code to keep it inline with other aeonetica shader code:
+
+Generally, all constants are in `UPPER_SNAKE_CASE`, local variables in `snake case` and global variables in `PascalCase` with one of the following prefixes:
+
+| Prefix | Meaning/Usage    |
+|--------|------------------|
+| `a_`   | Vertex Attribute |
+| `v_`   | Passthrough value between vertex and fragment shaders |
+| `u_`   | Uniform variables |
+| `r_`   | Final fragment shader output result variables |
+
 ### 3.4 Postprocessing Shaders
 
 Another use for shaders apart from drawing geometry is the post-processing step. This step takes a single big texture with all geometry pre-rendered and outputs it to another texture or buffer.
@@ -454,7 +480,102 @@ fb_to_draw.draw([(0, &TEXTURE_ATTACHMENT0_UNIFORM_NAME)], &target, &shader);
 
 ## 4. Material System
 
+As you probably noticed, working with raw shaders is a bit complicated. To make using shaders with different `Renderable` items easy,
+Aeonetica comes with its own material system to provide a unified system for shaders and shader vertex attribute layouts, as well as other shader data handling.
 
+### 4.1 Builtin Materials
+
+The following two materials are already built-in:
+
+- `FlatColor`   draw shapes with a simple, static color
+- `FlatTexture` draw shapes with a simple, static texture or sprite
+
+Using those materials with `Renderable` objects is made especially easy, since they provide custom wrapper functions for an initializer.
+
+Creating a simple textured quad can be achieved using the `with_texture()` function:
+```rust
+fn with_texture(position: Vector2<f32>, size: Vector2<f32>, z_index: u8, texture: RenderID) -> Quad<FlatTexture>;
+// example usage
+let texture = ...; // load texture here
+let quad = Quad::with_texture(Vector2::new(0.0, 0.0), Vector2::new(10.0, 10.0), 0, texture.id());
+```
+
+> **Note**
+> This also applies to sprites and `FlatColor`. The following functions exist for `Quad`:
+> ```rust
+> fn with_sprite(position: Vector2<f32>, size: Vector2<f32>, z_index: u8, sprite: Sprite) -> Quad<FlatTexture>;
+> fn with_color(position: Vector2<f32>, size: Vector2<f32>, z_index: u8, color: [f32; 4]) -> Quad<FlatColor>;
+> ```
+
+Usually, it's best to keep materials as singletons (keeping them on one instance) to keep the best possible performance. Therefore, both `FlatColor` and `FlatTexture` feature a `get()` function:
+```rust
+fn get() -> Rc<FlatColor>;
+fn get() -> Rc<FlatTexture>;
+// example usage:
+let texture_material = FlatTexture::get();
+```
+
+You can, however, create custom instances with your own shader using the `with_shader()` function:
+```rust
+fn with_shader(shader: Rc<shader::Program>) -> FlatColor;
+fn with_shader(shader: Rc<shader::Program>) -> FlatTexture;
+// example usage:
+let texture_shader = Rc::new(...); // get your shader here
+let texture_material = FlatTexture::with_shader(texture_shader);
+```
+
+This is especially useful when dealing with `Renderable` implementations, that don't support all materials, e.g:
+
+- `Line` supports only `FlatColor`
+- `TextArea` supports only `FlatTexture`
+
+### 4.2 Custom Materials
+
+Creating custom materials is possible too by simply implementing the `Material` trait:
+```rust
+struct MyMaterial {
+    shader: Rc<shader::Program>
+}
+
+impl Material for MyMaterial {
+    type Layout = ...;               // buffer layout in the form of `BufferLayoutBuilder`
+    type Data<const N: usize> = ...; // vertex data (not including vertices!) with a given length N
+    type VertexTuple = ...;          // actual vertex attribute layout used by the shader in `VertexTupleN<...>` representation
+
+    fn shader(&self) -> &Rc<shader::Program> { &self.shader } // shader getter
+    
+    fn texture_id<const N: usize>(data: &Self::Data<N>) -> Option<RenderID> { ... } // return `Some(texture_id)` if your vertex attributes support textures
+    
+    fn layout<'a>() -> &'a Rc<BufferLayout>  { ... } // return the built BufferLayout instance
+    
+    fn vertices<const N: usize>(&self, vertices: [[f32; 2]; N], data: &Self::Data<N>) -> [Self::VertexTuple; N] { ... } // combine both vertex points and data together
+    
+    fn data_slice<const N: usize, const NN: usize>(&self, data: &Self::Data<N>, offset: usize) -> Self::Data<NN> { ...} // return a slice of a `Data<N>` variable of length `NN`
+
+    fn default_data<const N: usize>(&self) -> Self::Data<N>; // return a pre-filled default value of `Data<N>`
+}
+```
+
+> **Note**
+> See `client/src/renderer/material/mod.rs` for example implementations.
+
+To be able to use your custom material easily, with, for example, `Quad`, you may define a custom trait to expand the default constructor function:
+```rust
+trait WitMyMaterial {
+    fn with_my_material(position: Vector2<f32>, size: Vector2<f32>, z_index: u8, my_material_data: ...) -> Self;
+}
+
+impl WithMyMaterial for Quad<MyMaterial> {
+    fn with_my_material(position: Vector2<f32>, size: Vector2<f32>, z_index: u8, my_material_data: ...) -> Self {
+        Self::new(position, size, z_index, MyMaterial::get() /* implement a get() method */, (
+            // insert your material's data here (colors, textures, etc.)
+        ))
+    }
+}
+```
+
+> **Note**
+> For the material's `get()` function, it is best to use the `DataStore` type to avoid duplication by multiple mod references!
 
 ## 5. Custom Render Pipeline
 
