@@ -390,7 +390,7 @@ shader.unbind(); // optional, omit if not needed for better performance
 
 While not enforced, we advise you to use the following naming scheme within your shader code to keep it inline with other aeonetica shader code:
 
-Generally, all constants are in `UPPER_SNAKE_CASE`, local variables in `snake case` and global variables in `PascalCase` with one of the following prefixes:
+Generally, all constants are in `UPPER_SNAKE_CASE`, local variables in `snake_case` and global variables in `PascalCase` with one of the following prefixes:
 
 | Prefix | Meaning/Usage    |
 |--------|------------------|
