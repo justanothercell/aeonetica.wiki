@@ -128,7 +128,7 @@ renderer.add(&mut line);
 ```
 
 > **Note**
-> Creating custom `Renderable` implementations is supported. See more in 5. Advanced Features
+> Creating custom `Renderable` implementations is supported. See more in 6. Advanced Features
 
 ## 2. Textures
 
@@ -550,7 +550,7 @@ impl Material for MyMaterial {
     
     fn vertices<const N: usize>(&self, vertices: [[f32; 2]; N], data: &Self::Data<N>) -> [Self::VertexTuple; N] { ... } // combine both vertex points and data together
     
-    fn data_slice<const N: usize, const NN: usize>(&self, data: &Self::Data<N>, offset: usize) -> Self::Data<NN> { ...} // return a slice of a `Data<N>` variable of length `NN`
+    fn data_slice<const N: usize, const NN: usize>(&self, data: &Self::Data<N>, offset: usize) -> Self::Data<NN> { ... } // return a slice of a `Data<N>` variable of length `NN`
 
     fn default_data<const N: usize>(&self) -> Self::Data<N>; // return a pre-filled default value of `Data<N>`
 }
@@ -579,7 +579,214 @@ impl WithMyMaterial for Quad<MyMaterial> {
 
 ## 5. Custom Render Pipeline
 
+The render pipeline describes the process the renderer takes to generate the final image. The default pipeline is quite basic and looks like this:
+
+```rust
+fn pipeline(&mut DefaultPipeline, renderer: &mut Renderer, camera: &Camera, target: &Target, mut updater: LayerUpdater, time: Time) {
+    renderer.begin_scene(camera);   // begin the renderer scene -> apply camera transformations
+    updater.update(renderer, time); // update the scene
+    renderer.draw_vertices(target); // draw all submitted vertices
+    renderer.end_scene();           // end the renderer scene
+}
+```
+
+### 5.1 Implementing a Pipeline
+
+For many visual effects however, it is necessary to have a few more steps in the rendering process. For this case, you can implement the `Pipeline` struct, which provides a single function `pipeline()`:
+```rust
+struct MyPipeline;
+
+impl Pipeline for MyPipeline {
+    fn pipeline(&mut self, renderer: &mut Renderer, camera: &Camera, target: &Target, mut updater: LayerUpdater, time: Time) {
+        // your rendering pipeline code here
+    }
+}
+```
+
+Here, you can utilize features like framebuffers, stencils and other OpengGL functionality.
+
+In this code, there are two structs of interest:
+
+**1. Target:**
+
+`Target` is an enum defined like this:
+```rust
+enum Target<'a> {
+    Raw,
+    FrameBuffer(&'a FrameBuffer)
+}
+```
+
+It defines a specific target the renderer renders to. `Raw` represents the default framebuffer of the window and is rarely used. `FrameBuffer()` points to a specific `FrameBuffer` used as the target.
+
+**2. LayerUpdater:**
+
+`LayerUpdater` is a small struct with the only purpose of calling the update methods in all activated `Layer`s and `ClientHandle`s. Use the `.update()` for this purpose. You can also access other parameters, like the `DataStore` via this struct:
+```rust
+fn update(&mut LayerUpdater<'_>, renderer: &mut Renderer, time: Time);
+fn store<'a>(&mut LayerUpdater<'a>) -> &mut &'a mut DataStore;
+```
+
+### 5.2 Framebuffers
+
+Framebuffers are a combination of textures, buffers and stencils that can be used as a target to render to.
+
+> **Note**
+> Aeonetica has a few built-in `FrameBuffer`s for scaling the canvas. All of these buffers have a resolution of `1920x1080` pixels.
+
+A framebuffer can be created using its `new()` function:
+```rust
+fn new<const N: usize>(attachments: [Attachment; N], freestanding: bool) -> ErrorResult<FrameBuffer>;
+// example usage:
+let frame_buffer = FrameBuffer::new(
+    [
+        Attachment::Color(Texture::create(Vector2::new(1920, 1080)))
+    ], true
+).expect("error creating FrameBuffer");
+```
+
+- `attachments` is an array of features you'd like the `FrameBuffer` to support:
+    - `Color` is a standard color attachment used as a target renderer texture. It takes a texture as its argument. **At least one color attachment is required per `FrameBuffer`!**
+    - `DepthStencil` takes a `RenderBuffer` used as the depth and stencil buffer at the same time. This is used when layering 3D graphics and is generally supported by default in Aeonetica.
+    - (...)
+
+- if true, `freestanding` allows the framebuffer to be rendered without any other geometry, or the `Renderer` struct using the `FrameBuffer`'s `render()` function:
+    ```rust
+    fn render<const N: usize>(&FrameBuffer, texture_attachments: [(usize, &UniformStr); N], target: &Target, shader: &shader::Program);
+    // example usage:
+    const COLOR_ATTACHMENT0_NAME: UniformStr = uniform_str!("u_YourUniformName"); // name of the uniform the color attachment gets uploaded to in the shader
+
+    let target = ...; // get your render target here
+    let shader = ...; // get your shader here
+    let frame_buffer = ...; // get your source framebuffer here
+    frame_buffer.render([0usize, &COLOR_ATTACHMENT0_NAME], &target, &shader);
+    ```
+    In this example, the framebuffer was instructed to upload its first color attachment to the shader uniform `u_YourUniformName` for drawing. You can have and draw as many color attachments as you like by simply expanding the array.
+
+To set a framebuffer as the render target, bind it using the `bind()` function. To unbind the framebuffer, use `unbind()`:
+```rust
+fn bind(&FrameBuffer);
+fn unbind(&FrameBuffer);
+// example usage:
+let frame_buffer = ...;
+frame_buffer.bind();
+// do rendering here
+frame_buffer.unbind();
+// do sth with the framebuffer
+```
+
+To delete a framebuffer, use the `delete()` function.
+
+### 5.3 Renderbuffers
+
+Renderbuffers are used as a storage space for the `DepthStencil` attachment in framebuffers.
+To create a `RenderBuffer`, use the `new()` function:
+```rust
+fn new(size: Vector2<u32>) -> ErrorResult<RenderBuffer>;
+// example usage:
+let render_buffer = RenderBuffer::new(Vector2::new(1920, 1080)).expect("error creating renderbuffer");
+```
+
+Renderbuffers also support binding (`bind()`), unbinding (`unbind()`) and deletion (`delete()`).
+
 ## 6. Advanced Features
 
+In this chapter you will find more advanced rendering functions only used rarely.
+
+### 6.1 Custom `Renderable` implementations:
+
+By implementing the `Renderable` trait for a struct, you can make it compatible with Aeoneticas rendering system. A typical implementation may look like this:
+
+> **Note**
+> **This is pseudo-code!** Use the shapes defined in [`client/src/renderer/builtin`](https://github.com/DragonFighter603/aeonetica/tree/master/client/src/renderer/builtin) as a reference.
+
+```rust
+struct MyShape {
+    position: Vector2<f32>,
+    z_index: u8,
+    // other setting values here, like size, rotation, etc.
+
+    material: Rc<impl Material>, // either make the material generic or define a fixed material made to use with your shape
+    vertices: Option<[Material::VertexTuple; N /* for quads, this is 4 */]>,
+    params: Material::Data<N /* same as above */>,
+
+    location: Option<VertexLocation>
+}
+
+const MY_SHAPE_INDICES: [u32; X /* for quads, this is 6 */] = [...]; // indices describe the order in which the vertices get drawn, for quads this is 0, 1, 2, 2, 3, 0
+
+impl MyShape {
+    pub fn new(/* constructor arguments */) -> Self {
+        // constructor here
+    }
+
+    pub fn set_dirty(&mut self) {
+        self.vertices = None;
+    }
+
+    pub fn set_position(&mut self, position: Vector2<f32>) {
+        self.position = position;
+        self.set_dirty(); // set dirty so the changes in the values can be applied to the vertices
+    }
+
+    /*
+     * Other getters and setters here
+     */
+
+    fn recalculate_vertex_data(&mut self) {
+        self.vertices = Some(self.material.vertices(
+            [
+                // insert all vertices (points in space) here that make up your shape. They are expected in the [f32; 2] array type.
+            ],
+            &self.params
+        ));    
+    }
+}
+
+// actual `Renderable` implementation:
+impl Renderable for MyShape {
+    fn vertex_data(&mut self) -> VertexData<'_> {
+        if self.is_dirty() {
+            self.recalculate_vertex_data();
+        }
+
+        let  vertices = self.vertices.as_ref().unwrap();
+
+        VertexData::from_materil::<Material, N /* insert your material and number of vertices here */>(
+            util::to_raw_byte_slice!(vertices),
+            MY_SHAPE_INDICES.as_slice(),
+            &self.material,
+            &self.params,
+            self.z_index
+        )
+    }
+
+    fn texture_id(&self) -> Option<crate::renderer::RenderID> {
+        None|Some(texture) // if you have a texture bound to your shape, return its RenderID here
+    }
+
+    fn location(&self) -> &Option<VertexLocation> {
+        &self.location
+    }
+
+    fn set_location(&mut self, location: Option<VertexLocation>) {
+        self.location = location;
+    }
+
+    fn is_dirty(&self) -> bool {
+        self.vertices.is_none()
+    }
+
+    fn has_location(&self) -> bool {
+        self.location.is_some()
+    }
+}
+```
+
+> **Note**
+> Different to, for example `position`, some values, like `z_index` or the number of vertices/indices cannot be changed at runtime. Do this before object creation.
+
 ## 7. Internal Workings
+
+
 
