@@ -693,7 +693,7 @@ Renderbuffers also support binding (`bind()`), unbinding (`unbind()`) and deleti
 
 In this chapter you will find more advanced rendering functions only used rarely.
 
-### 6.1 Custom `Renderable` implementations:
+### 6.1 Custom `Renderable` implementations
 
 By implementing the `Renderable` trait for a struct, you can make it compatible with Aeoneticas rendering system. A typical implementation may look like this:
 
@@ -788,5 +788,66 @@ impl Renderable for MyShape {
 
 ## 7. Internal Workings
 
+This chapter focuses more on the implementation rather than the usage of the renderer.
 
+### 7.1 Code Layout
+
+The whole renderer is implemented in the `client/src/renderer` folder (in rust, the `aeonetica_client::renderer` module):
+
+**Default Shaders:**
+
+- `client/assets/default-shader.glsl` default post-processing shader
+- `client/assets/flat-color-shader.glsl` default shader for `FlatColor` materials
+- `client/assets/flat-texture-shader.glsl` default shader for `FlatTexture` materials
+
+**Icons:**
+
+- `client/assets/logo-XXX.png` used as the main window icon available in four resolutions (`15px`, `30px`, `60px` and `120px`)
+
+**Mathematic utilities:**
+
+- `engine/src/math`
+    - `engine/src/math/vector` implementations of the generic vector types `Vector2` and `Vector3`
+    - `engine/src/math/camera.rs` implementaiton of the viewport `Camera` struct
+    - `engine/src/math/matrix.rs` implementation of the generic 4x4 matrix type `Matrix4`
+
+**Other utilities:**
+
+- `engine/src/collections/ordered_map.rs` an implementation of a fixed value order `HashMap`
+- `engine/src/util/generic_assert.rs` implementation of compile-time generic assertion via data types (used in `TextArea`)
+
+**Main implementation:**
+
+- `client/src/renderer`
+    - `util.rs` OpenGL utility wrapper functions around `glViewport`, `glScissor` and `glPolygonMode`
+    - `pipeline.rs` Definition of the `Pipeline` trait and implementation of `DefaultPipeline`
+    - `glerror.rs` OpenGL error handler
+    - `layer.rs` Definition of the `Layer` trait and associated utilites
+    - `batch.rs` Definition of the batch renderer
+    - `context.rs` Definition of `RenderContext`, tasked with dispatching events and handling layers
+    - `mod.rs` Implementation of the main renderer frontend
+
+- `client/src/renderer/window`
+    - `event.rs` Definition of window events
+    - `mod.rs` Wrapper around the `glfw3` library, most basic wrapper around draw- and event callbacks
+
+- `client/src/renderer/texture`
+    - `font.rs` Defintion of the `BitmapFont` system
+    - `sprite_sheet.rs` Definition of the `SpriteSheet` system
+    - `texture.rs` `Texture` wrapper and image loader
+
+- `client/src/renderer/shader`
+    - `uniform.rs` & `data_type.rs` Used for interaction between shader and rust data types.
+    - `postprocessing.rs` Implementation of `PostProcessingLayer`
+    - `mod.rs` Shader wrapper and loader
+
+- `client/src/renderer/material/mod.rs` Material system and both builtin materials
+
+- `client/src/renderer/builtin` Implementations of basic `Renderable` items, like `Quad`, `Line`, `TextArea` and `ParticleEmitter` *(WIP!)*
+
+- `client/src/renderer/buffer`
+    - `framebuffer.rs` Wrapper around OpenGL frame buffers
+    - `renderbuffer.rs` Wrapper around OpenGL render buffers
+    - `vertex_array.rs` Wrapper around OpenGL vertex arrays, handles vertex attributes
+    - `mod.rs` Basic general-purpose OpenGL buffer implementation containing utilities to programmatically define the `BufferLayout`
 
