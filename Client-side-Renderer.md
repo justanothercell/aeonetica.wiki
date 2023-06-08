@@ -65,7 +65,7 @@ impl Layer for MyLayer {
     fn post_handles_update(&mut self, store: &mut DataStore, renderer: &mut Renderer, delta_time: f64) {}
 
     // run on window event; return if the event was processed
-    fn event(&mut self, event: &Event) -> bool { false|true }
+    fn event(&mut self, event: &Event, store: &mut DataStore) -> bool { false|true }
 
     // set activeness of the layer, if the return value is false, the layer will no longer receive event and update calls
     fn active(&self) -> bool { true|false }
