@@ -342,12 +342,13 @@ usually set by the used material and to output the correct position for the vert
 
 Aeonetica provides support for the following vertex attribute data types by default:
 
-| Name              | rust type         | `GLSL` type       | Usage                           |
-|-------------------|-------------------|-------------------|---------------------------------|
-| `Vertex`          | `[f32; 2]`        | `vec2`            | 2D points in space              |
-| `TexCoord`        | `[f32; 2]`        | `vec2`            | 2D point on a texture           |
-| `Color`           | `[f32; 4]`        | `vec4`            | RGBA color in fp-representation |
-| `TextureID`       | `Sampler2D(0)`    | `int`             | OpenGL texture slot (0..16)     |
+| Name              | rust type         | `GLSL` type       | Usage                                  |
+|-------------------|-------------------|-------------------|----------------------------------------|
+| `Vertex`          | `[f32; 2]`        | `vec2`            | 2D points in space                     |
+| `TexCoord`        | `[f32; 2]`        | `vec2`            | 2D point on a texture                  |
+| `Color`           | `[f32; 4]`        | `vec4`            | RGBA color in fp-representation        |
+| `TextureID`       | `Sampler2D(0)`    | `int`             | OpenGL texture slot (0..16)            |
+| `Float`           | `f32`             | `float`           | Single-presicion floating-point number |
 
 You can add more types to this list by implementing the `ShaderLayoutType` trait.
 
