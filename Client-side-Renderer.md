@@ -97,7 +97,22 @@ WindowResize(Vector2<i32>)      // emitted on window resiye, value denotes the n
 > If an event was handled, return `true` from the `event()` function to mark the event as handled. This way it will
 not be processed further by other `Layer`s.
 
-### 1.3 Renderable Objects
+### 1.3 VSync
+
+VSync capabilites are provided by the underlying `glfw3` windowing library. Set the command-line flag `AEONETICA_VSYNC` to `1` or `TRUE` to enable vsync.
+
+On linux, running the client executable then looks like this:
+```console
+$ AEONETICA_VSYNC=1 /path/to/client
+```
+
+On windows, you have to set the variable beforehand:
+```cmd
+$ set AEONETICA_VSYNC=1
+$ C:\...\path\to\client.exe
+```
+
+### 1.4 Renderable Objects
 
 The easiest way of using the Aeonetica rendering system is via the so-called `Renderable` objects. The following objects are built-in by default:
 
